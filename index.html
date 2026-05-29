@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>โรงเรียนดนตรีบ้านตัวโน้ต</title>
+    
+    <!-- 1. Tailwind CSS for premium responsive design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. React & ReactDOM CDN -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- 3. Babel for browser JSX compilation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 4. Firebase SDKs Compat (for browser integration) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Sarabun', sans-serif;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-neutral-50 text-neutral-800">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Custom SVG Icons ---
+        const Icons = {
+            Music: () => (
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+            ),
+            Home: () => (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            ),
+            BookOpen: () => (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            ),
+            Lock: () => (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            ),
+            LockLarge: () => (
+                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            ),
+            Phone: () => (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+            ),
+            MapPin: () => (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            ),
+            Plus: () => (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            ),
+            Trash: () => (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+            ),
+            Logout: () => (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            ),
+            Search: () => (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            ),
+            Menu: () => (
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            ),
+            X: () => (
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            ),
+            Award: () => (
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
+            ),
+            Heart: () => (
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+            ),
+            Info: () => (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+            ),
+            CheckCircle: () => (
+                <svg className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            ),
+            AlertCircle: () => (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            ),
+            Download: () => (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            ),
+            ArrowLeft: () => (
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            ),
+            ArrowRight: () => (
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            )
+        };
+
+        // --- School Official Logo Asset URL ---
+        const SCHOOL_LOGO_URL = "https://scontent.fbkk3-3.fna.fbcdn.net/v/t39.30808-6/594068647_122230963538140249_4935343047372311728_n.jpg?_nc_cat=103&ccb=1-7&_nc_sid=6ee11a&_nc_eui2=AeH-c0LbBgDb-2tvbMjvL1jki3OJ9bD7GdqLc4n1sPsZ2tbDROksQjvJWXGK6EaLmpv1fXDfDu9XgWMEFJnz3buX&_nc_ohc=Pm3rCDoMHGUQ7kNvwH-XmEA&_nc_oc=AdpCfksFW8Ax_Np8iydvM6hKz7hbzh4uHouGTfgpYcPia3vSuwyI5Cu4JS0ZzqTMiBs&_nc_zt=23&_nc_ht=scontent.fbkk3-3.fna&_nc_gid=UGov05640lkCzGvrsc01Hg&_nc_ss=7b2a8&oh=00_Af4tvWP8CzTUdvZGF77gMpQU4oGFo3b3UkV-N6keNkJNGg&oe=6A1F44C2";
+
+        // --- Comprehensive List of Nationalities in Thai ---
+        const NATIONALITIES = [
+            "ไทย", "กัมพูชา", "กรีซ", "กัวเตมาลา", "กาตาร์", "เกาหลีใต้", "เกาหลีเหนือ", "แคนาดา", "โครเอเชีย", "โคลอมเบีย", 
+            "คีร์กีซสถาน", "คูเวต", "เคนยา", "จอร์เจีย", "จอร์แดน", "จีน", "ชิลี", "ซาอุดีอาระเบีย", "ซีเรีย", "ซูดาน", 
+            "เซเนกัล", "เซอร์เบีย", "ไซปรัส", "ญี่ปุ่น", "เดนมาร์ก", "ตุรกี", "ตูนิเซีย", "ไต้หวัน", "ทาจิกิสถาน", "นครรัฐวาติกัน", 
+            "นอร์เวย์", "นิวซีแลนด์", "เนเธอร์แลนด์", "เนปาล", "ไนจีเรีย", "บรูไน", "บังกลาเทศ", "บัลแกเรีย", "เบลเยียม", "โบลิเวีย", 
+            "ปากีสถาน", "ปานามา", "ปารากวัย", "เปรู", "โปรตุเกส", "โปแลนด์", "ฝรั่งเศส", "พม่า (เมียนมา)", "ฟิลิปปินส์", "ฟินแลนด์", 
+            "ภูฏาน", "มองโกเลีย", "มอลตา", "มาเลเซีย", "เม็กซิโก", "โมร็อกโก", "ไมโครนีเซีย", "ยูเครน", "เยเมน", "เยอรมนี", 
+            "รัสเซีย", "โรมาเนีย", "ลักเซมเบิร์ก", "ลัตเวีย", "ลาว", "ลิเบีย", "เลบานอน", "เวียดนาม", "เวเนซุเอลา", "ศรีลังกา", 
+            "สเปน", "สวีเดน", "สวิตเซอร์แลนด์", "สหรัฐอเมริกา", "สหรัฐอาหรับเอมิเรตส์", "สหราชอาณาจักร (อังกฤษ)", "สิงคโปร์", "สโลวาเกีย", 
+            "สโลวีเนีย", "หมู่เกาะโซโลมอน", "ออสเตรเลีย", "ออสเตรีย", "อาร์เจนตินา", "อิตาลี", "อินเดีย", "อินโดนีเซีย", "อิรัก", 
+            "อิหร่าน", "อียิปต์", "อุซเบกิสถาน", "อุรุกวัย", "เอกวาดอร์", "แอฟริกาใต้", "แอลจีเรีย", "แอลเบเนีย", "โอมาน", "ฮังการี", 
+            "ฮ่องกง", "ฮอนดูรัส", "อื่นๆ"
+        ];
+
+        // --- Firebase Configuration ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyDEbYfCNGorMO-Y1X4Qf4JRD9nQaVEWHo0",
+            authDomain: "homeofnoteschool.firebaseapp.com",
+            projectId: "homeofnoteschool",
+            storageBucket: "homeofnoteschool.firebasestorage.app",
+            messagingSenderId: "960147791702",
+            appId: "1:960147791702:web:d8dd661d4b01f597b940f7",
+            measurementId: "G-J4METS4LG0"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        const appId = 'homeofnoteschool';
+
+        const ADMIN_CREDENTIALS = {
+            email: "admin",
+            password: "Music2026"
+        };
+
+        // Fallback default slides if DB is completely empty
+        const DEFAULT_SLIDES = [
+            {
+                id: "def-slide-1",
+                title: "ปูพื้นฐานทางดนตรีให้งดงามระดับสากล",
+                imageUrl: "https://images.unsplash.com/photo-1511192336575-5a79af67a629?q=80&w=1200&auto=format&fit=crop"
+            },
+            {
+                id: "def-slide-2",
+                title: "เรียนดนตรีแบบมีความสุขกับครูผู้ชำนาญการ",
+                imageUrl: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=80&w=1200&auto=format&fit=crop"
+            }
+        ];
+
+        const DEFAULT_ANNOUNCEMENTS = [
+            {
+                id: "promo-1",
+                title: "เปิดรับสมัครเรียนดนตรีภาคฤดูร้อน ปี 2569 แล้ววันนี้!",
+                content: "พบกับหลักสูตรดนตรีที่หลากหลายสำหรับน้องๆ อายุตั้งแต่ 4 ปีขึ้นไป ไม่ว่าจะเป็น เปียโน กีตาร์ ไวโอลิน กลองชุด หรือขับร้อง ดำเนินการสอนโดยอาจารย์ผู้เชี่ยวชาญ สัมผัสประสบการณ์ดนตรีที่สนุกสนานและได้มาตรฐานสากล สมัครด่วนโควตามีจำนวนจำกัด!",
+                date: "2026-05-25",
+                tag: "ข่าวสารทั่วไป",
+                imageUrl: ""
+            },
+            {
+                id: "promo-2",
+                title: "กิจกรรมแสดงคอนเสิร์ตประจำปี 'Baan Tua Note Mini Concert ครั้งที่ 5'",
+                content: "ขอเชิญผู้ปกครองและน้องๆ เข้าร่วมชมและเชียร์การแสดงความสามารถทางดนตรีของนักเรียนโรงเรียนดนตรีบ้านตัวโน้ต ในวันเสาร์ที่ 15 มิถุนายน 2569 ณ ห้องประชุมใหญ่ ชั้น 3 ฟรีตลอดงานไม่มีค่าใช้จ่าย",
+                date: "2026-05-20",
+                tag: "กิจกรรม",
+                imageUrl: ""
+            }
+        ];
+
+        // --- Main App Component ---
+        function App() {
+            // ควบคุมการแสดงผลหน้าถวายความอาลัย (Memorial Splash Screen)
+            const [showMemorial, setShowMemorial] = useState(true);
+            const [memorialFadeOut, setMemorialFadeOut] = useState(false);
+
+            const [activeTab, setActiveTab] = useState('home');
+            const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+            const [user, setUser] = useState(null);
+            const [dbConnected, setDbConnected] = useState(false);
+            const [connectionError, setConnectionError] = useState(null);
+            
+            const [isAdmin, setIsAdmin] = useState(false);
+            const [adminSubTab, setAdminSubTab] = useState('students');
+            const [adminEmailInput, setAdminEmailInput] = useState('');
+            const [adminPasswordInput, setAdminPasswordInput] = useState('');
+            const [adminLoginError, setAdminLoginError] = useState('');
+
+            const [announcements, setAnnouncements] = useState([]);
+            const [registrations, setRegistrations] = useState([]);
+            const [slides, setSlides] = useState([]);
+            
+            // Image Slider Index state
+            const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
+
+            const [selectedStudent, setSelectedStudent] = useState(null);
+
+            const [formData, setFormData] = useState({
+                idCard: '',
+                nationality: 'ไทย',
+                firstName: '',
+                lastName: '',
+                nickname: '',
+                birthdate: '',
+                parentPhone: '',
+                course: 'Piano'
+            });
+            const [formSubmitted, setFormSubmitted] = useState(false);
+            const [formError, setFormError] = useState('');
+
+            // Add new slide form states
+            const [newSlideUrl, setNewSlideUrl] = useState('');
+            const [newSlideTitle, setNewSlideTitle] = useState('');
+            const [slideSuccessMessage, setSlideSuccessMessage] = useState('');
+
+            const [newAnn, setNewAnn] = useState({
+                title: '',
+                content: '',
+                tag: 'ข่าวสารทั่วไป',
+                imageUrl: ''
+            });
+            const [annSuccessMessage, setAnnSuccessMessage] = useState('');
+            const [searchTerm, setSearchTerm] = useState('');
+
+            // เอฟเฟกต์นับถอยหลังหน้าถวายความอาลัย 
+            useEffect(() => {
+                const fadeTimer = setTimeout(() => {
+                    setMemorialFadeOut(true); // เริ่มแอนิเมชันเลือนหาย
+                }, 3000);
+
+                const removeTimer = setTimeout(() => {
+                    setShowMemorial(false); // เอาออกจากหน้าจอถาวร
+                }, 3500); //  fade-out
+
+                return () => {
+                    clearTimeout(fadeTimer);
+                    clearTimeout(removeTimer);
+                };
+            }, []);
+
+            useEffect(() => {
+                auth.signInAnonymously()
+                    .then(() => {
+                        setDbConnected(true);
+                        setConnectionError(null);
+                    })
+                    .catch((err) => {
+                        console.error("Firebase Auth Error:", err);
+                        setDbConnected(false);
+                        setConnectionError("กรุณาเปิดใช้งาน Anonymous Auth ในระบบ Firebase เพื่อเชื่อมข้อมูล");
+                    });
+
+                const unsubscribe = auth.onAuthStateChanged((currentUser) => {
+                    setUser(currentUser);
+                    if (currentUser) {
+                        setDbConnected(true);
+                    } else {
+                        setDbConnected(false);
+                    }
+                });
+
+                return () => unsubscribe();
+            }, []);
+
+            useEffect(() => {
+                if (!user) return;
+
+                // Sync Announcements
+                const announcementsRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection('announcements');
+                const unsubscribeAnn = announcementsRef.onSnapshot((snapshot) => {
+                    const dataList = [];
+                    snapshot.forEach((doc) => {
+                        dataList.push({ id: doc.id, ...doc.data() });
+                    });
+                    dataList.sort((a, b) => new Date(b.date || '') - new Date(a.date || ''));
+                    setAnnouncements(dataList);
+                    setDbConnected(true);
+                }, (error) => {
+                    console.error("Announcements error:", error);
+                    setDbConnected(false);
+                });
+
+                // Sync Registrations
+                const registrationsRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection('registrations');
+                const unsubscribeReg = registrationsRef.onSnapshot((snapshot) => {
+                    const dataList = [];
+                    snapshot.forEach((doc) => {
+                        dataList.push({ id: doc.id, ...doc.data() });
+                    });
+                    setRegistrations(dataList);
+                }, (error) => {
+                    console.error("Registrations error:", error);
+                });
+
+                // Sync Banners / Slideshow images
+                const slidesRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection('slides');
+                const unsubscribeSlides = slidesRef.onSnapshot((snapshot) => {
+                    const dataList = [];
+                    snapshot.forEach((doc) => {
+                        dataList.push({ id: doc.id, ...doc.data() });
+                    });
+                    setSlides(dataList);
+                }, (error) => {
+                    console.error("Slides sync error:", error);
+                });
+
+                return () => {
+                    unsubscribeAnn();
+                    unsubscribeReg();
+                    unsubscribeSlides();
+                };
+            }, [user]);
+
+            // Combine slideshow entries
+            const activeSlides = slides.length > 0 ? slides : DEFAULT_SLIDES;
+
+            // Automatic Slider change
+            useEffect(() => {
+                const interval = setInterval(() => {
+                    setCurrentSlideIndex((prevIndex) => (prevIndex + 1) % activeSlides.length);
+                }, 5000);
+                return () => clearInterval(interval);
+            }, [activeSlides]);
+
+            const displayAnnouncements = announcements.length > 0 ? announcements : DEFAULT_ANNOUNCEMENTS;
+
+            // --- Handlers ---
+            const handleAdminLogin = (e) => {
+                e.preventDefault();
+                if (adminEmailInput === ADMIN_CREDENTIALS.email && adminPasswordInput === ADMIN_CREDENTIALS.password) {
+                    setIsAdmin(true);
+                    setAdminLoginError('');
+                    setAdminEmailInput('');
+                    setAdminPasswordInput('');
+                    setAdminSubTab('students');
+                } else {
+                    setAdminLoginError('อีเมลหรือรหัสผ่านแอดมินไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง');
+                }
+            };
+
+            const handleAdminLogout = () => {
+                setIsAdmin(false);
+                setSelectedStudent(null);
+            };
+
+            const handleEnrollSubmit = async (e) => {
+                e.preventDefault();
+                setFormError('');
+
+                if (!/^\d{13}$/.test(formData.idCard.replace(/\s/g, ''))) {
+                    setFormError('กรุณากรอกเลขประจำตัวประชาชน 13 หลักให้ถูกต้อง');
+                    return;
+                }
+                if (!formData.firstName || !formData.lastName || !formData.nickname) {
+                    setFormError('กรุณากรอกข้อมูล ชื่อ นามสกุล และชื่อเล่น');
+                    return;
+                }
+                if (!formData.parentPhone) {
+                    setFormError('กรุณากรอกเบอร์โทรผู้ปกครองสำหรับติดต่อกลับ');
+                    return;
+                }
+
+                try {
+                    if (!user) {
+                        setFormError('ระบบกำลังเชื่อมต่อฐานข้อมูล กรุณาลองใหม่อีกสักครู่');
+                        return;
+                    }
+
+                    const cleanIdCard = formData.idCard.replace(/\s/g, '');
+                    const registrationsRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection('registrations');
+                    
+                    await registrationsRef.add({
+                        idCard: cleanIdCard,
+                        nationality: formData.nationality,
+                        firstName: formData.firstName,
+                        lastName: formData.lastName,
+                        nickname: formData.nickname,
+                        birthdate: formData.birthdate,
+                        parentPhone: formData.parentPhone,
+                        course: formData.course,
+                        registeredAt: new Date().toISOString()
+                    });
+
+                    setFormSubmitted(true);
+                    setFormData({
+                        idCard: '',
+                        nationality: 'ไทย',
+                        firstName: '',
+                        lastName: '',
+                        nickname: '',
+                        birthdate: '',
+                        parentPhone: '',
+                        course: 'Piano'
+                    });
+                } catch (err) {
+                    console.error("Error submitting registration:", err);
+                    setFormError('เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาตรวจสอบสิทธิ์ของ Firebase Rules');
+                }
+            };
+
+            const handleAddAnnouncement = async (e) => {
+                e.preventDefault();
+                if (!newAnn.title || !newAnn.content) {
+                    alert('กรุณากรอกหัวข้อและเนื้อหาประชาสัมพันธ์');
+                    return;
+                }
+
+                try {
+                    const announcementsRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection('announcements');
+                    await announcementsRef.add({
+                        title: newAnn.title,
+                        content: newAnn.content,
+                        tag: newAnn.tag,
+                        imageUrl: newAnn.imageUrl.trim(),
+                        date: new Date().toISOString().split('T')[0]
+                    });
+
+                    setAnnSuccessMessage('โพสต์ข่าวประชาสัมพันธ์เสร็จสิ้น!');
+                    setNewAnn({
+                        title: '',
+                        content: '',
+                        tag: 'ข่าวสารทั่วไป',
+                        imageUrl: ''
+                    });
+                    setTimeout(() => setAnnSuccessMessage(''), 4000);
+                } catch (err) {
+                    console.error("Error adding announcement:", err);
+                    alert('เกิดข้อผิดพลาดในการเพิ่มประกาศข่าว');
+                }
+            };
+
+            // Add dynamic slideshow image handler
+            const handleAddSlide = async (e) => {
+                e.preventDefault();
+                if (!newSlideUrl.trim()) {
+                    alert('กรุณากรอกลิงก์รูปภาพประกอบสไลด์โชว์');
+                    return;
+                }
+
+                try {
+                    const slidesRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection('slides');
+                    await slidesRef.add({
+                        title: newSlideTitle.trim() || 'ภาพประชาสัมพันธ์โรงเรียน',
+                        imageUrl: newSlideUrl.trim(),
+                        date: new Date().toISOString().split('T')[0]
+                    });
+
+                    setSlideSuccessMessage('เพิ่มรูปภาพสไลด์โชว์สำเร็จแล้ว!');
+                    setNewSlideTitle('');
+                    setNewSlideUrl('');
+                    setTimeout(() => setSlideSuccessMessage(''), 4000);
+                } catch (err) {
+                    console.error("Error adding slide:", err);
+                    alert('เกิดข้อผิดพลาดในการเพิ่มภาพสไลด์');
+                }
+            };
+
+            const handleDeleteRegistration = async (id) => {
+                if (confirm('คุณแน่ใจหรือไม่ว่าต้องการลบข้อมูลการสมัครเรียนนี้ออกจากระบบ?')) {
+                    try {
+                        await db.collection('artifacts').doc(appId).collection('public').doc('data').collection('registrations').doc(id).delete();
+                        if (selectedStudent && selectedStudent.id === id) {
+                            setSelectedStudent(null);
+                        }
+                    } catch (err) {
+                        console.error("Error deleting registration:", err);
+                    }
+                }
+            };
+
+            const handleDeleteAnnouncement = async (id) => {
+                if (confirm('คุณแน่ใจหรือไม่ว่าต้องการลบข่าวประชาสัมพันธ์นี้?')) {
+                    try {
+                        await db.collection('artifacts').doc(appId).collection('public').doc('data').collection('announcements').doc(id).delete();
+                    } catch (err) {
+                        console.error("Error deleting announcement:", err);
+                    }
+                }
+            };
+
+            const handleDeleteSlide = async (id) => {
+                if (confirm('ต้องการลบรูปภาพสไลด์โชว์หน้านี้ออกใช่หรือไม่?')) {
+                    try {
+                        await db.collection('artifacts').doc(appId).collection('public').doc('data').collection('slides').doc(id).delete();
+                    } catch (err) {
+                        console.error("Error deleting slide:", err);
+                    }
+                }
+            };
+
+            // Custom Elegant Thai Print PDF Renderer
+            const handleExportPDF = () => {
+                if (registrations.length === 0) {
+                    alert('ไม่มีรายชื่อนักเรียนในระบบสำหรับการพิมพ์รายงาน');
+                    return;
+                }
+
+                const printWindow = window.open('', '_blank');
+                const html = `
+                    <html>
+                    <head>
+                        <title>รายงานผู้สมัครเรียน - โรงเรียนดนตรีบ้านตัวโน้ต</title>
+                        <style>
+                            @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap');
+                            body { font-family: 'Sarabun', sans-serif; padding: 40px; color: #1f2937; line-height: 1.5; }
+                            .header-container { display: flex; align-items: center; border-bottom: 2px solid #4f46e5; padding-bottom: 15px; margin-bottom: 25px; }
+                            .logo { width: 65px; height: 65px; border-radius: 50%; margin-right: 15px; object-fit: cover; }
+                            .title-area h1 { font-size: 20px; font-weight: bold; margin: 0; color: #1e1b4b; }
+                            .title-area p { font-size: 11px; margin: 3px 0 0 0; color: #6b7280; font-weight: 500; }
+                            .report-info { display: flex; justify-content: space-between; font-size: 11px; color: #4b5563; margin-bottom: 15px; background: #f9fafb; padding: 8px 12px; rounded: 8px; }
+                            table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+                            th { background-color: #f3f4f6; color: #111827; font-weight: bold; text-align: left; border: 1px solid #d1d5db; padding: 10px 8px; }
+                            td { border: 1px solid #e5e7eb; padding: 10px 8px; color: #374151; }
+                            tr:nth-child(even) { background-color: #fcfdfd; }
+                            .footer { margin-top: 40px; text-align: right; font-size: 9px; color: #9ca3af; border-top: 1px dashed #e5e7eb; padding-top: 10px; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="header-container">
+                            <img src="${SCHOOL_LOGO_URL}" class="logo" />
+                            <div class="title-area">
+                                <h1>รายงานรายชื่อนักเรียนสมัครเรียนออนไลน์</h1>
+                                <p>โรงเรียนดนตรีบ้านตัวโน้ต Home Of Note MusicSchool | พุทธบูชา 29</p>
+                            </div>
+                        </div>
+                        <div class="report-info">
+                            <span><strong>จำนวนนักเรียนทั้งหมด:</strong> ${registrations.length} คน</span>
+                            <span><strong>วันที่พิมพ์รายงาน:</strong> ${new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })} น.</span>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width: 5%;">ลำดับ</th>
+                                    <th style="width: 30%;">ชื่อ-นามสกุลจริง (ชื่อเล่น)</th>
+                                    <th style="width: 20%;">บัตรประจำตัวประชาชน</th>
+                                    <th style="width: 15%;">สัญชาติ</th>
+                                    <th style="width: 15%;">วิชาที่สมัคร</th>
+                                    <th style="width: 15%;">เบอร์โทรศัพท์ติดต่อ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${registrations.map((reg, idx) => `
+                                    <tr>
+                                        <td style="text-align: center;">${idx + 1}</td>
+                                        <td><strong>${reg.firstName} ${reg.lastName}</strong> (${reg.nickname})</td>
+                                        <td>${reg.idCard?.replace(/(\d{1})(\d{4})(\d{5})(\d{2})(\d{1})/, '$1-$2-$3-$4-$5')}</td>
+                                        <td>${reg.nationality || 'ไทย'}</td>
+                                        <td><span style="background: #e0e7ff; color: #3730a3; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 10px;">${reg.course}</span></td>
+                                        <td>${reg.parentPhone}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                        <div class="footer">
+                            ระบบบันทึกฐานข้อมูลความปลอดภัยสูง พัฒนาขึ้นโดยสถาบันบ้านตัวโน้ต สงวนสิทธิ์รายงานเฉพาะเจ้าหน้าที่แอดมินสถาบันเท่านั้น
+                        </div>
+                        \x3Cscript>
+                            window.onload = function() {
+                                window.print();
+                                setTimeout(function() { window.close(); }, 500);
+                            };
+                        \x3C/script>
+                    </body>
+                    </html>
+                `;
+                printWindow.document.write(html);
+                printWindow.document.close();
+            };
+
+            const filteredRegistrations = registrations.filter(reg => {
+                const searchLower = searchTerm.toLowerCase();
+                return (
+                    reg.firstName?.toLowerCase().includes(searchLower) ||
+                    reg.lastName?.toLowerCase().includes(searchLower) ||
+                    reg.nickname?.toLowerCase().includes(searchLower) ||
+                    reg.idCard?.includes(searchLower) ||
+                    reg.course?.toLowerCase().includes(searchLower) ||
+                    reg.nationality?.toLowerCase().includes(searchLower)
+                );
+            });
+
+            // --- ส่วนติดต่อหน้าต่างถวายความอาลัย ---
+            if (showMemorial) {
+                return (
+                    <div className={`fixed inset-0 z-50 bg-black flex flex-col items-center justify-center p-4 transition-opacity duration-1000 text-center ${memorialFadeOut ? 'opacity-0' : 'opacity-100'}`}>
+                        <div className="max-w-lg w-full animate-fade-in p-2">
+                            {/* กรอบรูปภาพถวายความอาลัยทางการของทางโรงเรียน */}
+                            <div className="relative max-h-[85vh] mx-auto border-4 border-amber-600/40 rounded-xl overflow-hidden shadow-2xl bg-neutral-950 flex items-center justify-center">
+                                <img 
+                                    src="https://i.postimg.cc/Przhvvb9/phraph-np.png" 
+                                    className="max-h-[80vh] w-full object-contain" 
+                                    alt="สมเด็จพระนางเจ้าสิริกิติ์ พระบรมราชินีนาถ พระบรมราชชนนีพันปีหลวง"
+                                    onError={(e) => {
+                                        // สำรองหากเกิดข้อผิดพลาดในการโหลดรูปภาพหลัก
+                                        e.target.src = "https://upload.wikimedia.org/wikipedia/commons/4/4b/Queen_Sirikit_of_Thailand_1960s.jpg";
+                                        e.target.className = "w-48 h-64 mx-auto object-cover rounded shadow-lg my-6 grayscale brightness-90";
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen bg-neutral-50 text-neutral-800 flex flex-col font-sans">
+                    
+                    {/* Top Global Bar with Continuous Marquee text */}
+                    <div className="bg-gradient-to-r from-indigo-700 to-indigo-900 text-white text-xs py-3 px-4 shadow-inner flex items-center overflow-hidden">
+                        <marquee scrollamount="6" className="font-semibold tracking-wide flex-grow">
+                            ยินดีต้อนรับสู่เว็บไซต์โรงเรียนนตรีบ้านตัวโน้ต สามารถติดตามข่าวสารผ่านช่องทางเว็บไซต์ได้ตลอด สมัครเรียนได้แล้ววันนี้
+                        </marquee>
+                    </div>
+
+                    {/* Navbar */}
+                    <nav className="sticky top-0 z-40 bg-white border-b border-neutral-100 shadow-sm">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="flex justify-between h-20">
+                                <div className="flex-shrink-0 flex items-center gap-3 cursor-pointer" onClick={() => { setActiveTab('home'); setMobileMenuOpen(false); }}>
+                                    <img 
+                                        src={SCHOOL_LOGO_URL} 
+                                        className="w-12 h-12 rounded-full object-cover shadow-md border-2 border-indigo-100" 
+                                        alt="Logo Baan Tua Note"
+                                        onError={(e) => { e.target.style.display = 'none'; }}
+                                    />
+                                    <div>
+                                        <h1 className="text-sm md:text-base lg:text-lg font-bold bg-gradient-to-r from-indigo-700 to-indigo-900 bg-clip-text text-transparent leading-tight">
+                                            โรงเรียนดนตรีบ้านตัวโน้ต
+                                        </h1>
+                                        <p className="text-[9px] text-neutral-400 font-bold tracking-widest uppercase">Home Of Note MusicSchool</p>
+                                    </div>
+                                </div>
+
+                                <div className="hidden md:flex items-center space-x-2">
+                                    <button onClick={() => setActiveTab('home')} className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 ${activeTab === 'home' ? 'bg-indigo-50 text-indigo-700' : 'text-neutral-600 hover:bg-neutral-50 hover:text-indigo-600'}`}>
+                                        <Icons.Home /> หน้าแรก
+                                    </button>
+                                    <button onClick={() => { setActiveTab('enroll'); setFormSubmitted(false); }} className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 ${activeTab === 'enroll' ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/10' : 'text-neutral-600 hover:bg-neutral-50 hover:text-indigo-600'}`}>
+                                        <Icons.BookOpen /> สมัครเรียนออนไลน์
+                                    </button>
+                                    <button onClick={() => setActiveTab('admin-portal')} className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 ${activeTab === 'admin-portal' ? 'bg-neutral-800 text-white shadow-md' : 'text-neutral-500 hover:bg-neutral-100'}`}>
+                                        <Icons.Lock /> สำหรับแอดมิน
+                                    </button>
+                                </div>
+
+                                <div className="flex md:hidden items-center">
+                                    <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="inline-flex items-center justify-center p-2 rounded-xl text-neutral-500 hover:bg-neutral-100">
+                                        {mobileMenuOpen ? <Icons.X /> : <Icons.Menu />}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        {mobileMenuOpen && (
+                            <div className="md:hidden bg-white border-b border-neutral-100 px-4 pt-2 pb-4 space-y-2 animate-fade-in">
+                                <button onClick={() => { setActiveTab('home'); setMobileMenuOpen(false); }} className={`w-full text-left px-4 py-3 rounded-xl text-base font-semibold flex items-center gap-3 ${activeTab === 'home' ? 'bg-indigo-50 text-indigo-700' : 'text-neutral-600'}`}>
+                                    หน้าแรกประชาสัมพันธ์
+                                </button>
+                                <button onClick={() => { setActiveTab('enroll'); setFormSubmitted(false); setMobileMenuOpen(false); }} className={`w-full text-left px-4 py-3 rounded-xl text-base font-semibold flex items-center gap-3 ${activeTab === 'enroll' ? 'bg-indigo-600 text-white' : 'text-neutral-600'}`}>
+                                    สมัครเรียนออนไลน์
+                                </button>
+                                <button onClick={() => { setActiveTab('admin-portal'); setMobileMenuOpen(false); }} className={`w-full text-left px-4 py-3 rounded-xl text-base font-semibold flex items-center gap-3 ${activeTab === 'admin-portal' ? 'bg-neutral-800 text-white' : 'text-neutral-600'}`}>
+                                    สำหรับผู้ดูแลระบบ
+                                </button>
+                            </div>
+                        )}
+                    </nav>
+
+                    {/* --- MAIN PAGE VIEW --- */}
+                    <main className="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in">
+                        {connectionError && (
+                            <div className="mb-6 bg-red-50 text-red-800 p-4 rounded-2xl flex items-center gap-3 border border-red-200 text-sm">
+                                <Icons.AlertCircle />
+                                <div>
+                                    <p className="font-bold">ตรวจสอบพบข้อผิดพลาดฐานข้อมูล Firebase</p>
+                                    <p className="text-xs text-red-600">{connectionError}</p>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'home' && (
+                            <div className="space-y-12">
+                                
+                                {/* DYNAMIC SLIDESHOW BANNERS */}
+                                <div className="relative overflow-hidden rounded-3xl bg-slate-950 text-white shadow-2xl h-[320px] md:h-[480px]">
+                                    
+                                    {/* Carousel slides */}
+                                    {activeSlides.map((slide, idx) => (
+                                        <div 
+                                            key={slide.id} 
+                                            className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${currentSlideIndex === idx ? 'opacity-100 z-10' : 'opacity-0 z-0'}`}
+                                        >
+                                            {/* Photo container */}
+                                            <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${slide.imageUrl})` }}></div>
+                                            {/* Blend/Gradient overlay */}
+                                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/70 to-indigo-950/40"></div>
+                                            
+                                            {/* Text Content inside active slide */}
+                                            <div className="absolute bottom-0 left-0 right-0 p-8 md:p-16 z-20 space-y-4">
+                                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-500 text-white uppercase tracking-wider">
+                                                    🎹 ข่าวเด่น & ภาพบรรยากาศ
+                                                </span>
+                                                <h2 className="text-xl md:text-4xl font-extrabold leading-tight tracking-tight max-w-3xl">
+                                                    {slide.title}
+                                                </h2>
+                                                <p className="text-xs md:text-sm text-neutral-300 leading-relaxed max-w-xl line-clamp-2">
+                                                    โรงเรียนดนตรีบ้านตัวโน้ต สนับสนุนทุกช่วงวัยให้มีความสุขกับการเรียนรู้เครื่องดนตรีระดับสากล
+                                                </p>
+                                            </div>
+                                        </div>
+                                    ))}
+
+                                    {/* Action Register overlay button (Stays permanent on top) */}
+                                    <div className="absolute top-6 right-6 md:top-8 md:right-8 z-30">
+                                        <button onClick={() => setActiveTab('enroll')} className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs md:text-sm font-bold rounded-xl shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-2">
+                                            สมัครเรียนออนไลน์ที่นี่ 📝
+                                        </button>
+                                    </div>
+
+                                    {/* Left Arrow Button */}
+                                    <button 
+                                        onClick={() => setCurrentSlideIndex((prev) => (prev - 1 + activeSlides.length) % activeSlides.length)} 
+                                        className="absolute left-4 top-1/2 -translate-y-1/2 z-30 p-2 rounded-full bg-black/35 hover:bg-black/60 text-white transition-all hidden md:block"
+                                    >
+                                        <Icons.ArrowLeft />
+                                    </button>
+
+                                    {/* Right Arrow Button */}
+                                    <button 
+                                        onClick={() => setCurrentSlideIndex((prev) => (prev + 1) % activeSlides.length)} 
+                                        className="absolute right-4 top-1/2 -translate-y-1/2 z-30 p-2 rounded-full bg-black/35 hover:bg-black/60 text-white transition-all hidden md:block"
+                                    >
+                                        <Icons.ArrowRight />
+                                    </button>
+
+                                    {/* Indicator Dots at the bottom center */}
+                                    <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-2 z-30">
+                                        {activeSlides.map((_, idx) => (
+                                            <button 
+                                                key={idx} 
+                                                onClick={() => setCurrentSlideIndex(idx)} 
+                                                className={`w-2.5 h-2.5 rounded-full transition-all ${currentSlideIndex === idx ? 'bg-indigo-500 scale-125' : 'bg-white/40 hover:bg-white/70'}`}
+                                            ></button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Core Strengths */}
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    <div className="bg-white p-6 rounded-2xl shadow-sm border border-neutral-100 flex items-start gap-4">
+                                        <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl"><Icons.Award /></div>
+                                        <div>
+                                            <h3 className="font-bold text-lg text-neutral-800">หลักสูตรมาตรฐานสากล</h3>
+                                            <p className="text-sm text-neutral-500 mt-1">มุ่งเน้นทั้งทฤษฎีและการปฏิบัติอย่างถูกต้อง และสามารถต่อยอดไปสู่การสอบระดับสากลได้</p>
+                                        </div>
+                                    </div>
+                                    <div className="bg-white p-6 rounded-2xl shadow-sm border border-neutral-100 flex items-start gap-4">
+                                        <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl"><Icons.Heart /></div>
+                                        <div>
+                                            <h3 className="font-bold text-lg text-neutral-800">ใส่ใจและเป็นกันเอง</h3>
+                                            <p className="text-sm text-neutral-500 mt-1">สอนแบบเน้นความเข้าใจของเด็กแต่ละคนเป็นสำคัญ เพื่อให้การเรียนดนตรีเป็นเรื่องมีความสุข</p>
+                                        </div>
+                                    </div>
+                                    <div className="bg-white p-6 rounded-2xl shadow-sm border border-neutral-100 flex items-start gap-4">
+                                        <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl"><Icons.BookOpen /></div>
+                                        <div>
+                                            <h3 className="font-bold text-lg text-neutral-800">เครื่องดนตรีครบครัน</h3>
+                                            <p className="text-sm text-neutral-500 mt-1">ห้องเรียนเก็บเสียงปรับอากาศที่ได้มาตรฐาน และใช้เครื่องดนตรีแบรนด์ดังในการเรียนการสอน</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* PR Section */}
+                                <div id="pr-section" className="space-y-6 pt-6">
+                                    <div className="flex flex-col md:flex-row md:items-end justify-between border-b border-neutral-200 pb-4">
+                                        <div>
+                                            <h3 className="text-2xl font-bold text-neutral-900">📢 ข่าวสารและประชาสัมพันธ์</h3>
+                                            <p className="text-neutral-500 text-sm mt-1">เกาะติดข่าวสาร กิจกรรมน่าสนใจ และประกาศจากโรงเรียน</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                        {displayAnnouncements.map((ann) => (
+                                            <div key={ann.id} className="bg-white rounded-3xl overflow-hidden border border-neutral-100 shadow-sm hover:shadow-md transition-all flex flex-col">
+                                                
+                                                {ann.imageUrl ? (
+                                                    <div className="relative h-48 overflow-hidden bg-neutral-100 flex-shrink-0">
+                                                        <img 
+                                                            src={ann.imageUrl} 
+                                                            className="w-full h-full object-cover" 
+                                                            alt={ann.title} 
+                                                            onError={(e) => {
+                                                                e.target.src = SCHOOL_LOGO_URL;
+                                                            }}
+                                                        />
+                                                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/30 to-transparent flex flex-col justify-between p-6">
+                                                            <div className="flex justify-between items-start">
+                                                                <span className="px-3 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-sm">{ann.tag || "ข่าวสารทั่วไป"}</span>
+                                                                <span className="text-xs text-neutral-200 bg-black/40 backdrop-blur-sm px-2.5 py-1 rounded-lg">{ann.date}</span>
+                                                            </div>
+                                                            <h4 className="text-lg font-bold text-white line-clamp-1">{ann.title}</h4>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <div className="h-48 bg-gradient-to-r from-indigo-50 to-violet-50 flex flex-col justify-between p-6 flex-shrink-0 border-b border-neutral-100">
+                                                        <div className="flex justify-between items-start">
+                                                            <span className="px-3 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white">{ann.tag || "ข่าวสารทั่วไป"}</span>
+                                                            <span className="text-xs text-neutral-500 bg-white/80 px-2.5 py-1 rounded-lg">{ann.date}</span>
+                                                        </div>
+                                                        <h4 className="text-lg font-bold text-neutral-900 line-clamp-1">{ann.title}</h4>
+                                                    </div>
+                                                )}
+
+                                                <div className="p-6 flex-grow flex flex-col justify-between space-y-4">
+                                                    <p className="text-neutral-600 text-sm leading-relaxed whitespace-pre-line line-clamp-4">{ann.content}</p>
+                                                    <div className="border-t border-neutral-100 pt-4 flex items-center justify-between">
+                                                        <div className="flex items-center gap-2 text-xs text-neutral-400">
+                                                            <Icons.Info />
+                                                            <span>สอบถามโทร. 085-415-4962</span>
+                                                        </div>
+                                                        <button onClick={() => setActiveTab('enroll')} className="text-xs font-bold text-indigo-600 hover:text-indigo-700">สมัครเรียนเลย →</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* --- ENROLLMENT FORM --- */}
+                        {activeTab === 'enroll' && (
+                            <div className="max-w-3xl mx-auto">
+                                <div className="text-center space-y-2 mb-8">
+                                    <h2 className="text-3xl font-extrabold text-neutral-950">ใบสมัครเรียนออนไลน์</h2>
+                                    <p className="text-neutral-500">กรอกข้อมูลผู้เรียนเพื่อเริ่มต้นสัมผัสประสบการณ์ทางดนตรีอันยอดเยี่ยม</p>
+                                </div>
+
+                                {formSubmitted ? (
+                                    <div className="bg-white rounded-3xl p-8 md:p-12 border border-neutral-100 shadow-xl text-center space-y-6">
+                                        <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center text-emerald-500 mx-auto">
+                                            <Icons.CheckCircle />
+                                        </div>
+                                        <div>
+                                            <h3 className="text-2xl font-bold text-neutral-900">ส่งใบสมัครเสร็จสมบูรณ์!</h3>
+                                            <p className="text-neutral-500 mt-2">เจ้าหน้าที่จะติดต่อกลับไปยังผู้ปกครองเพื่อยืนยันวันเรียนภายใน 24 ชั่วโมง</p>
+                                        </div>
+                                        <div className="pt-4 flex justify-center gap-4">
+                                            <button onClick={() => setFormSubmitted(false)} className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition-all">สมัครเพิ่มอีกใบ</button>
+                                            <button onClick={() => setActiveTab('home')} className="px-6 py-3 bg-neutral-100 text-neutral-700 font-semibold rounded-xl">กลับหน้าหลัก</button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <form onSubmit={handleEnrollSubmit} className="bg-white rounded-3xl p-6 md:p-10 border border-neutral-100 shadow-xl space-y-8">
+                                        {formError && (
+                                            <div className="bg-red-50 text-red-700 p-4 rounded-xl flex items-center gap-3 border border-red-200 text-sm">
+                                                <Icons.AlertCircle />
+                                                <span>{formError}</span>
+                                            </div>
+                                        )}
+
+                                        {/* Step 1: ข้อมูลน้อง */}
+                                        <div className="space-y-4">
+                                            <h3 className="text-lg font-bold text-neutral-950 pb-2 border-b border-neutral-100 flex items-center gap-2">
+                                                <span className="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center">1</span>
+                                                ข้อมูลส่วนตัวผู้เรียน
+                                            </h3>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                <div className="md:col-span-2 space-y-1">
+                                                    <label className="text-xs font-bold text-neutral-500">เลขประจำตัวประชาชน (13 หลัก) *</label>
+                                                    <input type="text" maxLength="13" value={formData.idCard} onChange={(e) => setFormData({...formData, idCard: e.target.value.replace(/[^0-9]/g, '')})} className="w-full px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/20 text-sm outline-none" placeholder="เช่น 1234567890123" required />
+                                                </div>
+                                                <div className="md:col-span-2 space-y-1">
+                                                    <label className="text-xs font-bold text-neutral-500">สัญชาติ *</label>
+                                                    <select value={formData.nationality} onChange={(e) => setFormData({...formData, nationality: e.target.value})} className="w-full px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl focus:bg-white text-sm outline-none">
+                                                        {NATIONALITIES.map((nat) => (
+                                                            <option key={nat} value={nat}>{nat}</option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label className="text-xs font-bold text-neutral-500">ชื่อจริง *</label>
+                                                    <input type="text" value={formData.firstName} onChange={(e) => setFormData({...formData, firstName: e.target.value})} className="w-full px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/20 text-sm outline-none" required />
+                                                </div>
+                                                <div>
+                                                    <label className="text-xs font-bold text-neutral-500">นามสกุล *</label>
+                                                    <input type="text" value={formData.lastName} onChange={(e) => setFormData({...formData, lastName: e.target.value})} className="w-full px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/20 text-sm outline-none" required />
+                                                </div>
+                                                <div>
+                                                    <label className="text-xs font-bold text-neutral-500">ชื่อเล่น *</label>
+                                                    <input type="text" value={formData.nickname} onChange={(e) => setFormData({...formData, nickname: e.target.value})} className="w-full px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/20 text-sm outline-none" required />
+                                                </div>
+                                                <div>
+                                                    <label className="text-xs font-bold text-neutral-500">วันเกิดผู้เรียน *</label>
+                                                    <input type="date" value={formData.birthdate} onChange={(e) => setFormData({...formData, birthdate: e.target.value})} className="w-full px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/20 text-sm outline-none" required />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Step 2: ข้อมูลเรียนและติดต่อ */}
+                                        <div className="space-y-4">
+                                            <h3 className="text-lg font-bold text-neutral-950 pb-2 border-b border-neutral-100 flex items-center gap-2">
+                                                <span className="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center">2</span>
+                                                วิชาเรียน & การติดต่อผู้ปกครอง
+                                            </h3>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                <div className="md:col-span-2">
+                                                    <label className="text-xs font-bold text-neutral-500">เครื่องดนตรีที่ต้องการสมัคร *</label>
+                                                    <select value={formData.course} onChange={(e) => setFormData({...formData, course: e.target.value})} className="w-full px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl focus:bg-white text-sm outline-none">
+                                                        <option value="Piano">เปียโน (Piano)</option>
+                                                        <option value="Guitar">กีตาร์ (Guitar)</option>
+                                                        <option value="Violin">ไวโอลิน (Violin)</option>
+                                                        <option value="Drums">กลองชุด (Drums)</option>
+                                                        <option value="Singing">ร้องเพลง (Vocal Class)</option>
+                                                        <option value="Ukulele">อูคูเลเล่ (Ukulele)</option>
+                                                        <option value="Saxophone">แซกโซโฟน (Saxophone)</option>
+                                                        <option value="Flute">ฟลุต (Flute)</option>
+                                                    </select>
+                                                </div>
+                                                <div className="md:col-span-2">
+                                                    <label className="text-xs font-bold text-neutral-500">เบอร์โทรติดต่อผู้ปกครอง *</label>
+                                                    <input type="tel" value={formData.parentPhone} onChange={(e) => setFormData({...formData, parentPhone: e.target.value.replace(/[^0-9]/g, '')})} className="w-full px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/20 text-sm outline-none" placeholder="เช่น 08XXXXXXXX" required />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <button type="submit" className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl shadow-lg shadow-indigo-600/20 transition-all text-center">
+                                            ส่งใบสมัครเรียนทันที ✨
+                                        </button>
+                                    </form>
+                                )}
+                            </div>
+                        )}
+
+                        {/* --- ADMIN PORTAL --- */}
+                        {activeTab === 'admin-portal' && (
+                            <div className="max-w-6xl mx-auto space-y-8">
+                                {!isAdmin ? (
+                                    /* Admin login panel */
+                                    <div className="max-w-md mx-auto">
+                                        <form onSubmit={handleAdminLogin} className="bg-white rounded-3xl p-8 border border-neutral-100 shadow-xl space-y-6">
+                                            <div className="text-center space-y-2">
+                                                <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto shadow-md overflow-hidden">
+                                                    <img src={SCHOOL_LOGO_URL} className="w-full h-full object-cover" alt="Logo" />
+                                                </div>
+                                                <h2 className="text-2xl font-bold text-neutral-900">เจ้าหน้าที่ล็อกอิน</h2>
+                                                <p className="text-sm text-neutral-400">เข้าถึงระบบจัดการฐานข้อมูลสถาบัน</p>
+                                            </div>
+
+                                            {adminLoginError && (
+                                                <div className="bg-red-50 text-red-700 p-3.5 rounded-xl text-xs border border-red-200 text-center">{adminLoginError}</div>
+                                            )}
+
+                                            <div className="space-y-4">
+                                                <div>
+                                                    <label className="text-xs font-bold text-neutral-500">อีเมลแอดมิน</label>
+                                                    <input type="text" placeholder="ระบุอีเมลแอดมิน" value={adminEmailInput} onChange={(e) => setAdminEmailInput(e.target.value)} className="w-full px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl text-sm outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all" required />
+                                                </div>
+                                                <div>
+                                                    <label className="text-xs font-bold text-neutral-500">รหัสผ่าน</label>
+                                                    <input type="password" placeholder="ระบุรหัสผ่านแอดมิน" value={adminPasswordInput} onChange={(e) => setAdminPasswordInput(e.target.value)} className="w-full px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl text-sm outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20 transition-all" required />
+                                                </div>
+                                            </div>
+
+                                            <button type="submit" className="w-full py-3.5 bg-neutral-900 hover:bg-neutral-800 text-white font-bold rounded-xl shadow-md transition-all">ยืนยันการเข้าสู่ระบบ</button>
+                                        </form>
+                                    </div>
+                                ) : (
+                                    /* Logged in Workspace Dashboard */
+                                    <div className="space-y-8">
+                                        
+                                        {/* Dashboard Top header */}
+                                        <div className="flex flex-col md:flex-row justify-between items-start md:items-center bg-neutral-900 text-white p-6 rounded-3xl shadow-xl gap-4">
+                                            <div className="flex items-center gap-3">
+                                                <img src={SCHOOL_LOGO_URL} className="w-12 h-12 rounded-full object-cover border border-white/20" alt="Admin Logo" />
+                                                <div>
+                                                    <h2 className="text-xl font-bold flex items-center gap-2">
+                                                        👑 ระบบจัดการโรงเรียนดนตรีบ้านตัวโน้ต
+                                                    </h2>
+                                                    <p className="text-xs text-neutral-400 mt-0.5">ฐานข้อมูลหลักเชื่อมต่อแบบ Real-time</p>
+                                                </div>
+                                            </div>
+                                            <button onClick={handleAdminLogout} className="px-4 py-2 bg-white/10 hover:bg-red-500 hover:text-white rounded-xl text-sm font-semibold transition-all flex items-center gap-2 border border-white/10"><Icons.Logout /> ออกจากระบบ</button>
+                                        </div>
+
+                                        {/* Sub-Navigation for Admin Tab Isolation */}
+                                        <div className="flex border-b border-neutral-200 bg-white p-2 rounded-2xl shadow-sm gap-2">
+                                            <button 
+                                                onClick={() => setAdminSubTab('students')} 
+                                                className={`flex-1 md:flex-initial px-6 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2.5 transition-all ${adminSubTab === 'students' ? 'bg-indigo-600 text-white shadow-md' : 'text-neutral-500 hover:bg-neutral-50'}`}
+                                            >
+                                                👥 จัดการข้อมูลผู้สมัครเรียน
+                                            </button>
+                                            <button 
+                                                onClick={() => setAdminSubTab('posts')} 
+                                                className={`flex-1 md:flex-initial px-6 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2.5 transition-all ${adminSubTab === 'posts' ? 'bg-indigo-600 text-white shadow-md' : 'text-neutral-500 hover:bg-neutral-50'}`}
+                                            >
+                                                📢 ลงโพสต์ข่าวสาร & จัดการประกาศ / ภาพสไลด์
+                                            </button>
+                                        </div>
+
+                                        {/* --- SUB-TAB 1: STUDENT LIST MANAGEMENT --- */}
+                                        {adminSubTab === 'students' && (
+                                            <div className="bg-white p-6 rounded-3xl border border-neutral-100 shadow-lg space-y-6">
+                                                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                                                    <div>
+                                                        <div className="flex flex-wrap items-center gap-3">
+                                                            <h3 className="font-bold text-neutral-900 text-lg">
+                                                                รายชื่อผู้สมัครออนไลน์ ({filteredRegistrations.length} คน)
+                                                            </h3>
+                                                            {/* PDF Export Button */}
+                                                            <button 
+                                                                onClick={handleExportPDF} 
+                                                                className="text-xs text-neutral-400 hover:text-indigo-600 transition-colors flex items-center gap-1.5 underline py-1 px-2 rounded hover:bg-neutral-50"
+                                                                title="ส่งออกตารางเป็นไฟล์ PDF สำหรับพิมพ์รายงาน"
+                                                            >
+                                                                <Icons.Download /> ส่งออกรายงาน PDF นักเรียนทุกคน
+                                                            </button>
+                                                        </div>
+                                                        <p className="text-xs text-neutral-400 mt-1">รายชื่อจะซิงค์กับคลาวด์อัตโนมัติเมื่อมีคนสมัครผ่านเว็บ</p>
+                                                    </div>
+                                                    <div className="relative w-full md:w-80">
+                                                        <input type="text" placeholder="ค้นหาตามชื่อเล่น ชื่อจริง หรือวิชาเรียน..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full pl-10 pr-4 py-2.5 bg-neutral-50 border rounded-xl text-sm outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500/20" />
+                                                        <span className="absolute left-3.5 top-3 text-neutral-400"><Icons.Search /></span>
+                                                    </div>
+                                                </div>
+
+                                                {filteredRegistrations.length === 0 ? (
+                                                    <div className="text-center py-20 bg-neutral-50 rounded-2xl border border-dashed border-neutral-200">
+                                                        <p className="text-sm text-neutral-400 font-semibold">ไม่พบรายชื่อผู้สมัครที่ตรงกับข้อมูลค้นหา</p>
+                                                    </div>
+                                                ) : (
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                                        {filteredRegistrations.map((reg) => (
+                                                            <div key={reg.id} className="bg-neutral-50 p-5 rounded-2xl border border-neutral-100 hover:border-indigo-300 hover:shadow-md transition-all flex flex-col justify-between space-y-4">
+                                                                <div className="space-y-3">
+                                                                    <div className="flex items-center justify-between">
+                                                                        <span className="px-2.5 py-1 bg-indigo-600 text-white font-extrabold text-xs rounded-lg">วิชา: {reg.course}</span>
+                                                                        <span className="text-[10px] text-neutral-400 font-semibold">{reg.registeredAt ? new Date(reg.registeredAt).toLocaleDateString('th-TH') : 'ไม่ระบุวันสมัคร'}</span>
+                                                                    </div>
+                                                                    <div>
+                                                                        <h4 className="font-bold text-neutral-900 text-lg">{reg.firstName} {reg.lastName}</h4>
+                                                                        <p className="text-xs font-semibold text-neutral-500 mt-0.5">ชื่อเล่นน้อง: <span className="text-indigo-600">{reg.nickname}</span> | สัญชาติ: {reg.nationality || 'ไทย'}</p>
+                                                                    </div>
+                                                                </div>
+
+                                                                <div className="flex items-center gap-2 pt-2 border-t border-neutral-200">
+                                                                    <button onClick={() => setSelectedStudent(reg)} className="flex-1 px-3 py-2 bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition-all">
+                                                                        ดูข้อมูลใบสมัคร
+                                                                    </button>
+                                                                    <button onClick={() => handleDeleteRegistration(reg.id)} className="p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl transition-all" title="ลบออกจากระบบ">
+                                                                        <Icons.Trash />
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        {/* --- SUB-TAB 2: NEWS POSTING & SLIDESHOW IMAGES MANAGEMENT --- */}
+                                        {adminSubTab === 'posts' && (
+                                            <div className="space-y-8">
+                                                
+                                                {/* Forms Row */}
+                                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                                                    
+                                                    {/* Form 1: Add News Card */}
+                                                    <div className="bg-white p-6 rounded-3xl border border-neutral-100 shadow-lg space-y-6">
+                                                        <div className="border-b border-neutral-100 pb-3">
+                                                            <h3 className="font-bold text-neutral-900 text-lg flex items-center gap-2">
+                                                                <Icons.Plus /> เพิ่มข่าวประชาสัมพันธ์ใหม่
+                                                            </h3>
+                                                            <p className="text-xs text-neutral-400">เนื้อหาจะขึ้นแสดงหน้าแรกของเว็บไซต์ทันที</p>
+                                                        </div>
+
+                                                        {annSuccessMessage && (
+                                                            <div className="bg-emerald-50 text-emerald-800 p-3 rounded-xl text-xs text-center border border-emerald-100 animate-pulse">{annSuccessMessage}</div>
+                                                        )}
+
+                                                        <form onSubmit={handleAddAnnouncement} className="space-y-4">
+                                                            <div>
+                                                                <label className="text-xs font-bold text-neutral-500 block mb-1">หัวข้อประกาศ *</label>
+                                                                <input type="text" value={newAnn.title} onChange={(e) => setNewAnn({...newAnn, title: e.target.value})} className="w-full px-3 py-2.5 bg-neutral-50 border rounded-lg text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none" placeholder="เช่น รับสมัครเรียนเปียโนด่วน!" required />
+                                                            </div>
+                                                            <div>
+                                                                <label className="text-xs font-bold text-neutral-500 block mb-1">หมวดหมู่</label>
+                                                                <select value={newAnn.tag} onChange={(e) => setNewAnn({...newAnn, tag: e.target.value})} className="w-full px-3 py-2.5 bg-neutral-50 border rounded-lg text-xs outline-none">
+                                                                    <option value="ข่าวสารทั่วไป">ข่าวสารทั่วไป</option>
+                                                                    <option value="กิจกรรม">กิจกรรม</option>
+                                                                    <option value="ผลงานนักเรียน">ผลงานนักเรียน</option>
+                                                                    <option value="โปรโมชั่น">โปรโมชั่น</option>
+                                                                </select>
+                                                            </div>
+                                                            <div>
+                                                                <label className="text-xs font-bold text-neutral-500 block mb-1">ลิงก์รูปภาพประกอบ (URL) - ถ้ามี</label>
+                                                                <input 
+                                                                    type="url" 
+                                                                    value={newAnn.imageUrl} 
+                                                                    onChange={(e) => setNewAnn({...newAnn, imageUrl: e.target.value})} 
+                                                                    className="w-full px-3 py-2.5 bg-neutral-50 border rounded-lg text-xs focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none" 
+                                                                    placeholder="https://example.com/image.jpg" 
+                                                                />
+                                                                <p className="text-[10px] text-neutral-400 mt-1 leading-normal">
+                                                                    💡 นำรูปไปฝากเว็บนอก (เช่น Postimages.org) แล้วก๊อปปี้ช่อง "Direct Link" มาวางที่นี่
+                                                                </p>
+                                                            </div>
+                                                            <div>
+                                                                <label className="text-xs font-bold text-neutral-500 block mb-1">รายละเอียดประชาสัมพันธ์ *</label>
+                                                                <textarea rows="3" value={newAnn.content} onChange={(e) => setNewAnn({...newAnn, content: e.target.value})} className="w-full px-3 py-2.5 bg-neutral-50 border rounded-lg text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none" placeholder="พิมพ์เนื้อหารายละเอียดข่าวสารที่นี่..." required></textarea>
+                                                            </div>
+                                                            <button type="submit" className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-all shadow-md shadow-indigo-600/15 flex items-center justify-center gap-2">ลงข่าวสารประชาสัมพันธ์ 🚀</button>
+                                                        </form>
+                                                    </div>
+
+                                                    {/* Form 2: Manage slideshow banners (Method 2 Dynamic) */}
+                                                    <div className="bg-white p-6 rounded-3xl border border-neutral-100 shadow-lg space-y-6">
+                                                        <div className="border-b border-neutral-100 pb-3">
+                                                            <h3 className="font-bold text-neutral-900 text-lg flex items-center gap-2">
+                                                                📸 จัดการรูปภาพสไลด์โชว์หน้าแรก (Dynamic)
+                                                            </h3>
+                                                            <p className="text-xs text-neutral-400">ภาพที่ลงทะเบียนจะวิ่งเปลี่ยนสลับที่แบนเนอร์หลักของหน้าแรก</p>
+                                                        </div>
+
+                                                        {slideSuccessMessage && (
+                                                            <div className="bg-emerald-50 text-emerald-800 p-3 rounded-xl text-xs text-center border border-emerald-100 animate-pulse">{slideSuccessMessage}</div>
+                                                        )}
+
+                                                        <form onSubmit={handleAddSlide} className="space-y-4">
+                                                            <div>
+                                                                <label className="text-xs font-bold text-neutral-500 block mb-1">หัวข้อเด่น/คำโปรยรูปสไลด์ (ถ้ามี)</label>
+                                                                <input type="text" value={newSlideTitle} onChange={(e) => setNewSlideTitle(e.target.value)} className="w-full px-3 py-2.5 bg-neutral-50 border rounded-lg text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none" placeholder="เช่น บรรยากาศการเรียนไวโอลินสุดอบอุ่น" />
+                                                            </div>
+                                                            
+                                                            <div>
+                                                                <label className="text-xs font-bold text-neutral-500 block mb-1">ลิงก์รูปภาพประกอบสไลด์โชว์ (URL) *</label>
+                                                                <input 
+                                                                    type="url" 
+                                                                    value={newSlideUrl} 
+                                                                    onChange={(e) => setNewSlideUrl(e.target.value)} 
+                                                                    className="w-full px-3 py-2.5 bg-neutral-50 border rounded-lg text-xs focus:bg-white focus:ring-2 focus:ring-indigo-500/20 outline-none" 
+                                                                    placeholder="https://example.com/banner.jpg" 
+                                                                    required
+                                                                />
+                                                                <p className="text-[10px] text-neutral-400 mt-1 leading-normal">
+                                                                    💡 แนะนำรูปภาพแนวนอน (สัดส่วน 16:9) เพื่อการแสดงผลที่สวยงามเต็มจอ
+                                                                </p>
+                                                            </div>
+
+                                                            <button type="submit" className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-all shadow-md shadow-indigo-600/15 flex items-center justify-center gap-2">เพิ่มภาพขึ้นสไลด์โชว์ 📸</button>
+                                                        </form>
+                                                    </div>
+
+                                                </div>
+
+                                                {/* Tables/Lists Row */}
+                                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                                                    
+                                                    {/* List 1: News Management */}
+                                                    <div className="bg-white p-6 rounded-3xl border border-neutral-100 shadow-lg space-y-6">
+                                                        <div className="border-b border-neutral-100 pb-3">
+                                                            <h3 className="font-bold text-neutral-900 text-sm">ประกาศและข่าวสารทั้งหมด</h3>
+                                                            <p className="text-xs text-neutral-400">คลิกลบเพื่อนำข่าวประชาสัมพันธ์หน้าเว็บหลักออก</p>
+                                                        </div>
+
+                                                        <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2">
+                                                            {displayAnnouncements.map((ann) => (
+                                                                <div key={ann.id} className="p-4 bg-neutral-50 rounded-2xl border border-neutral-100 flex items-start justify-between gap-4 hover:border-indigo-200 transition-colors">
+                                                                    <div className="space-y-1.5 flex-1 min-w-0">
+                                                                        <div className="flex items-center gap-2">
+                                                                            <span className="px-2 py-0.5 bg-indigo-100 text-indigo-700 font-bold text-[10px] rounded">{ann.tag || 'ข่าวสารทั่วไป'}</span>
+                                                                            <span className="text-[10px] text-neutral-400 font-semibold">{ann.date}</span>
+                                                                        </div>
+                                                                        <h4 className="font-bold text-neutral-900 text-sm truncate">{ann.title}</h4>
+                                                                        <p className="text-xs text-neutral-500 line-clamp-2 leading-relaxed">{ann.content}</p>
+                                                                    </div>
+                                                                    
+                                                                    {ann.id && !ann.id.startsWith("promo-") ? (
+                                                                        <button onClick={() => handleDeleteAnnouncement(ann.id)} className="text-rose-500 hover:bg-rose-50 p-2 rounded-xl border border-transparent hover:border-rose-100 transition-all flex-shrink-0" title="ลบข่าวนี้ออกถาวร">
+                                                                            <Icons.Trash />
+                                                                        </button>
+                                                                    ) : (
+                                                                        <span className="text-[10px] bg-neutral-200 text-neutral-500 px-2 py-1 rounded font-bold self-center">ระบบกำหนด</span>
+                                                                    )}
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+
+                                                    {/* List 2: Slideshow Banners Management */}
+                                                    <div className="bg-white p-6 rounded-3xl border border-neutral-100 shadow-lg space-y-6">
+                                                        <div className="border-b border-neutral-100 pb-3">
+                                                            <h3 className="font-bold text-neutral-900 text-sm">รูปภาพสไลด์โชว์ทั้งหมดในคลาวด์</h3>
+                                                            <p className="text-xs text-neutral-400">จัดการรูปภาพสไลด์โชว์ของระบบ ดึงมาทำงานแบบเรียลไทม์</p>
+                                                        </div>
+
+                                                        <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2">
+                                                            {slides.length === 0 ? (
+                                                                <div className="text-center py-12 bg-neutral-50 rounded-2xl border border-dashed border-neutral-200">
+                                                                    <p className="text-xs text-neutral-400 font-semibold">ยังไม่มีสไลด์ของแอดมิน (ระบบใช้รูปสไลด์เริ่มต้น)</p>
+                                                                </div>
+                                                            ) : (
+                                                                slides.map((slide) => (
+                                                                    <div key={slide.id} className="p-3 bg-neutral-50 rounded-2xl border border-neutral-100 flex items-center justify-between gap-4">
+                                                                        <div className="flex items-center gap-3 min-w-0">
+                                                                            <img src={slide.imageUrl} className="w-16 h-12 rounded-lg object-cover border" alt="Slide Thumbnail" />
+                                                                            <div className="min-w-0">
+                                                                                <h4 className="font-bold text-neutral-900 text-xs truncate">{slide.title}</h4>
+                                                                                <p className="text-[9px] text-neutral-400 truncate max-w-xs">{slide.imageUrl}</p>
+                                                                            </div>
+                                                                        </div>
+                                                                        <button onClick={() => handleDeleteSlide(slide.id)} className="text-rose-500 hover:bg-rose-50 p-2 rounded-xl border border-transparent hover:border-rose-100 transition-all flex-shrink-0" title="ลบภาพสไลด์นี้ออก">
+                                                                            <Icons.Trash />
+                                                                        </button>
+                                                                    </div>
+                                                                ))
+                                                            )}
+                                                        </div>
+                                                    </div>
+
+                                                </div>
+
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </main>
+
+                    {/* --- STUDENT DETAIL MODAL --- */}
+                    {selectedStudent && (
+                        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+                            <div className="bg-white rounded-3xl max-w-lg w-full p-6 relative shadow-2xl animate-fade-in border border-neutral-100 space-y-6">
+                                <button onClick={() => setSelectedStudent(null)} className="absolute top-4 right-4 text-neutral-400 hover:text-neutral-600 bg-neutral-100 hover:bg-neutral-200 p-2 rounded-full transition-colors">
+                                    <Icons.X />
+                                </button>
+                                
+                                <div className="text-center space-y-1">
+                                    <div className="w-16 h-16 rounded-full overflow-hidden flex items-center justify-center mx-auto mb-2">
+                                        <img src={SCHOOL_LOGO_URL} className="w-full h-full object-cover" alt="Student Detail Logo" />
+                                    </div>
+                                    <span className="px-3 py-1 bg-indigo-600 text-white text-xs font-extrabold rounded-full">หลักสูตร {selectedStudent.course}</span>
+                                    <h3 className="text-2xl font-bold text-neutral-900 mt-2">{selectedStudent.firstName} {selectedStudent.lastName} ({selectedStudent.nickname})</h3>
+                                    <p className="text-xs text-neutral-400">สมัครเมื่อ: {selectedStudent.registeredAt ? new Date(selectedStudent.registeredAt).toLocaleString('th-TH') : 'ไม่ระบุ'}</p>
+                                </div>
+
+                                <div className="border-t border-b border-neutral-100 py-4 space-y-4">
+                                    <div className="grid grid-cols-2 gap-4 text-sm">
+                                        <div>
+                                            <span className="text-xs font-semibold text-neutral-400 block mb-0.5">เลขประจำตัวประชาชน</span>
+                                            <span className="font-bold text-neutral-800">{selectedStudent.idCard?.replace(/(\d{1})(\d{4})(\d{5})(\d{2})(\d{1})/, '$1-$2-$3-$4-$5')}</span>
+                                        </div>
+                                        <div>
+                                            <span className="text-xs font-semibold text-neutral-400 block mb-0.5">วันเกิดผู้เรียน</span>
+                                            <span className="font-bold text-neutral-800">{selectedStudent.birthdate ? new Date(selectedStudent.birthdate).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' }) : 'ไม่ระบุ'}</span>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="border-t border-neutral-100 pt-3">
+                                        <span className="text-xs font-semibold text-neutral-400 block mb-0.5">เบอร์โทรติดต่อผู้ปกครอง</span>
+                                        <a href={`tel:${selectedStudent.parentPhone}`} className="font-bold text-indigo-600 hover:underline flex items-center gap-1.5">
+                                            <Icons.Phone /> {selectedStudent.parentPhone}
+                                        </a>
+                                    </div>
+
+                                    <div className="border-t border-neutral-100 pt-3">
+                                        <span className="text-xs font-semibold text-neutral-400 block mb-0.5">สัญชาติ</span>
+                                        <span className="text-neutral-700 text-sm leading-relaxed font-bold block bg-neutral-50 p-3 rounded-xl border border-neutral-100">
+                                            {selectedStudent.nationality || 'ไทย'}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="flex gap-3 justify-end pt-2">
+                                    <button onClick={() => setSelectedStudent(null)} className="w-full py-3 bg-neutral-900 hover:bg-neutral-800 text-white font-bold rounded-xl transition-all">
+                                        ปิดหน้าต่างข้อมูล
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Footer Section */}
+                    <footer className="bg-slate-950 text-white border-t border-slate-900 mt-12 py-10">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                                <div className="space-y-3">
+                                    <div className="flex items-center gap-3">
+                                        <img src={SCHOOL_LOGO_URL} className="w-10 h-10 rounded-full object-cover border border-white/20" alt="Footer Logo" />
+                                        <h4 className="font-extrabold text-sm text-indigo-400 uppercase leading-normal">โรงเรียนดนตรีบ้านตัวโน้ต Home Of Note MusicSchool</h4>
+                                    </div>
+                                    <p className="text-xs text-neutral-400 max-w-sm">มุ่งมั่นสร้างเสริมทักษะและปลูกฝังความรักในเสียงเพลงให้กับบุตรหลานของคุณ ด้วยวิทยากรและอาจารย์ผู้เชี่ยวชาญ</p>
+                                </div>
+                                <div className="space-y-3">
+                                    <h5 className="font-bold text-sm text-white border-l-4 border-indigo-500 pl-2">เมนูด่วน</h5>
+                                    <div className="flex flex-col space-y-2 text-sm text-neutral-400">
+                                        <button onClick={() => setActiveTab('home')} className="text-left hover:text-indigo-400 transition-colors">หน้าหลัก</button>
+                                        <button onClick={() => { setActiveTab('enroll'); setFormSubmitted(false); }} className="text-left hover:text-indigo-400 transition-colors">สมัครเรียนออนไลน์</button>
+                                    </div>
+                                </div>
+                                <div className="space-y-3">
+                                    <h5 className="font-bold text-sm text-white border-l-4 border-indigo-500 pl-2">ติดต่อเรา</h5>
+                                    <p className="text-sm text-neutral-400">
+                                       <a 
+                                            href="https://maps.app.goo.gl/xmJi2JeqZhiuKdPq7?g_st=com.google.maps.preview.copy" 
+                                            target="_blank" 
+                                            rel="noopener noreferrer" 
+                                            className="inline-flex items-center gap-1.5 hover:text-indigo-300 hover:underline transition-all"> 
+                                            📍โรงเรียนดนตรีบ้านตัวโน้ต 161/7 ซอยพุทธบูชา29 แขวงบางมด เขตทุ่งครุ กรุงเทพมหานคร
+                                          </a>
+                                    </p>
+                                    <p className="text-sm text-neutral-400 font-semibold text-indigo-300">📞 โทร. 085-415-4962</p>
+                                    <p className="text-sm text-neutral-400 font-semibold text-indigo-300">
+                                      <a 
+                                            href="https://liff.line.me/1645278921-kWRPP32q/?accountId=164xyxrh" 
+                                            target="_blank" 
+                                            rel="noopener noreferrer" 
+                                            className="inline-flex items-center gap-1.5 hover:text-indigo-300 hover:underline transition-all">
+                                            💬Line. @164xyxrh
+                                            </a>
+                                    </p>
+                                    <p className="text-sm text-neutral-400 font-semibold text-indigo-300">
+                                        <a 
+                                            href="https://web.facebook.com/profile.php?id=61554207484260" 
+                                            target="_blank" 
+                                            rel="noopener noreferrer" 
+                                            className="inline-flex items-center gap-1.5 hover:text-indigo-300 hover:underline transition-all"
+                                        >✉️FB:โรงเรียนดนตรีบ้านตัวโน้ต
+                                        </a>
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="border-t border-neutral-800 mt-8 pt-6 text-center text-xs text-neutral-500">
+                                <p>© 2026 Home Of Note Music School. All rights reserved.</p>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        }
+
+        // --- Render Application ---
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
